@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conexão Solidária — ONG Esperança Solidária</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-logo">CS</span>
+        <div>
+          <h1>Conexão Solidária</h1>
+          <small>ONG Esperança Solidária</small>
+        </div>
+      </div>
+
+      <nav class="nav-actions" id="navActions">
+        <button class="btn btn-ghost" onclick="scrollToSection('transparencia')">Transparência</button>
+        <button class="btn btn-outline" id="btnOpenLogin" onclick="openAuthModal('login')">Entrar</button>
+        <button class="btn btn-primary" id="btnOpenRegister" onclick="openAuthModal('register')">Quero Doar</button>
+        <div id="userChip" class="user-chip hidden">
+          <span id="userBadgeRole" class="role-badge"></span>
+          <span id="userDisplayName"></span>
+          <button class="btn btn-sm btn-ghost" onclick="logout()">Sair</button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container hero-content">
+        <div>
+          <span class="eyebrow">Transparência em Tempo Real • Microsserviços & Mensageria</span>
+          <h2>Transformando solidariedade em futuro para crianças em vulnerabilidade.</h2>
+          <p>
+            Há mais de 10 anos, a <strong>ONG Esperança Solidária</strong> acolhe e apoia crianças.
+            Acompanhe as campanhas ativas, faça sua doação com segurança e veja o impacto real no Painel de Transparência.
+          </p>
+          <div class="hero-stats">
+            <div class="stat-card">
+              <span class="stat-label">Campanhas Ativas</span>
+              <strong id="statActiveCount">0</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Total Arrecadado</span>
+              <strong id="statTotalRaised">R$ 0,00</strong>
+            </div>
+            <div class="stat-card">
+              <span class="stat-label">Cache Redis</span>
+              <strong id="statCacheStatus">—</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Painel de Gestão (apenas GestorONG) -->
+    <section id="gestorSection" class="section container hidden">
+      <div class="section-header">
+        <div>
+          <h3>Painel do Gestor ONG</h3>
+          <p class="muted">Crie e gerencie campanhas de arrecadação (acesso exclusivo RBAC: GestorONG).</p>
+        </div>
+        <button class="btn btn-primary" onclick="openCampaignModal()">+ Nova Campanha</button>
+      </div>
+      <div id="gestorCampaignsGrid" class="cards-grid"></div>
+    </section>
+
+    <!-- Painel de Transparência Público -->
+    <section id="transparencia" class="section container">
+      <div class="section-header">
+        <div>
+          <h3>Painel de Transparência</h3>
+          <p class="muted">Campanhas ativas atualizadas de forma assíncrona via RabbitMQ + DonationsWorker.</p>
+        </div>
+        <button class="btn btn-outline" onclick="loadTransparencyPanel()">Atualizar Dados</button>
+      </div>
+
+      <div id="transparencyGrid" class="cards-grid">
+        <div class="empty-state">Carregando campanhas ativas...</div>
+      </div>
+    </section>
+
+    <!-- Histórico do Doador -->
+    <section id="donorHistorySection" class="section container hidden">
+      <div class="section-header">
+        <div>
+          <h3>Minhas Doações Processadas</h3>
+          <p class="muted">Registros confirmados pelo Worker no PostgreSQL.</p>
+        </div>
+        <button class="btn btn-outline" onclick="loadMyDonations()">Atualizar Histórico</button>
+      </div>
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Data Processamento</th>
+              <th>Campanha ID</th>
+              <th>Valor Doado</th>
+              <th>Evento ID</th>
+            </tr>
+          </thead>
+          <tbody id="donorHistoryBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>Conexão Solidária — Plataforma Digital da ONG Esperança Solidária | Hackathon Arquitetura de Software FIAP</p>
+    </div>
+  </footer>
+
+  <!-- Modal Autenticação -->
+  <div id="authModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4 id="authModalTitle">Entrar na Plataforma</h4>
+        <button class="close-btn" onclick="closeModal('authModal')">&times;</button>
+      </div>
+
+      <div class="tabs">
+        <button id="tabLogin" class="tab active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tabRegister" class="tab" onclick="switchAuthTab('register')">Cadastrar Doador</button>
+      </div>
+
+      <form id="loginForm" onsubmit="handleLogin(event)">
+        <div class="field">
+          <label>E-mail</label>
+          <input type="email" id="loginEmail" required placeholder="seu@email.com" />
+        </div>
+        <div class="field">
+          <label>Senha</label>
+          <input type="password" id="loginPassword" required placeholder="••••••••" />
+        </div>
+        <p class="hint">Gestor padrão (ambiente dev): <code>gestor@esperancasolidaria.org.br</code> / <code>Gestor@123</code></p>
+        <button type="submit" class="btn btn-primary full-width">Entrar</button>
+      </form>
+
+      <form id="registerForm" class="hidden" onsubmit="handleRegister(event)">
+        <div class="field">
+          <label>Nome Completo</label>
+          <input type="text" id="regName" required minlength="3" placeholder="Maria Silva" />
+        </div>
+        <div class="field">
+          <label>E-mail</label>
+          <input type="email" id="regEmail" required placeholder="maria@email.com" />
+        </div>
+        <div class="field">
+          <label>CPF</label>
+          <input type="text" id="regCpf" required maxlength="14" placeholder="000.000.000-00" />
+        </div>
+        <div class="field">
+          <label>Senha (mín. 6 caracteres)</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="••••••" />
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Criar Conta de Doador</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Doação -->
+  <div id="donationModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4>Realizar Doação</h4>
+        <button class="close-btn" onclick="closeModal('donationModal')">&times;</button>
+      </div>
+      <p id="donationCampaignName" class="muted"></p>
+      <form onsubmit="handleDonation(event)">
+        <input type="hidden" id="donationCampaignId" />
+        <div class="field">
+          <label>Valor da Doação (R$)</label>
+          <input type="number" id="donationAmount" step="0.01" min="1" required placeholder="50.00" />
+        </div>
+        <div class="quick-amounts">
+          <button type="button" class="btn btn-sm btn-outline" onclick="setDonationAmount(25)">R$ 25</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="setDonationAmount(50)">R$ 50</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="setDonationAmount(100)">R$ 100</button>
+          <button type="button" class="btn btn-sm btn-outline" onclick="setDonationAmount(250)">R$ 250</button>
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Confirmar Intenção de Doação</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Criar/Editar Campanha -->
+  <div id="campaignModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h4 id="campaignModalTitle">Nova Campanha</h4>
+        <button class="close-btn" onclick="closeModal('campaignModal')">&times;</button>
+      </div>
+      <form onsubmit="handleSaveCampaign(event)">
+        <input type="hidden" id="campId" />
+        <div class="field">
+          <label>Título</label>
+          <input type="text" id="campTitulo" required placeholder="Ex: Cestas Básicas de Inverno" />
+        </div>
+        <div class="field">
+          <label>Descrição</label>
+          <textarea id="campDescricao" rows="3" required placeholder="Descreva o objetivo da campanha..."></textarea>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Data Início</label>
+            <input type="datetime-local" id="campInicio" required />
+          </div>
+          <div class="field">
+            <label>Data Término</label>
+            <input type="datetime-local" id="campFim" required />
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label>Meta Financeira (R$)</label>
+            <input type="number" id="campMeta" step="0.01" min="1" required placeholder="10000.00" />
+          </div>
+          <div class="field">
+            <label>Status</label>
+            <select id="campStatus">
+              <option value="Ativa">Ativa</option>
+              <option value="Concluida">Concluída</option>
+              <option value="Cancelada">Cancelada</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary full-width">Salvar Campanha</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

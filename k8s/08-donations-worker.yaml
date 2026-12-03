@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: donations-worker
+  namespace: conexao-solidaria
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: donations-worker
+  template:
+    metadata:
+      labels:
+        app: donations-worker
+    spec:
+      containers:
+        - name: donations-worker
+          image: conexao-solidaria/donations-worker:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: conexao-solidaria-config
+            - secretRef:
+                name: conexao-solidaria-secrets
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "384Mi"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: donations-worker
+  namespace: conexao-solidaria
+spec:
+  selector:
+    app: donations-worker
+  ports:
+    - port: 8080
+      targetPort: 8080

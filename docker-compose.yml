@@ -1,0 +1,164 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: cs-postgres
+    environment:
+      POSTGRES_DB: conexao_solidaria
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d conexao_solidaria"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: cs-redis
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: cs-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:-guest}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  users-api:
+    build:
+      context: .
+      dockerfile: src/ConexaoSolidaria.UsersAPI/Dockerfile
+    image: conexao-solidaria/users-api:latest
+    container_name: cs-users-api
+    environment:
+      ConnectionStrings__PostgreSQL: Host=postgres;Port=5432;Database=conexao_solidaria;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      Jwt__SecretKey: ${JWT_SECRET_KEY:-CONEXAO_SOLIDARIA_SUPER_SECRET_KEY_2026_HACKATHON}
+      Jwt__Issuer: ConexaoSolidaria.UsersAPI
+      Jwt__Audience: ConexaoSolidaria.Clients
+      Seed__GestorEmail: ${SEED_GESTOR_EMAIL:-gestor@esperancasolidaria.org.br}
+      Seed__GestorPassword: ${SEED_GESTOR_PASSWORD:-Gestor@123}
+    ports:
+      - "5001:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  campaigns-api:
+    build:
+      context: .
+      dockerfile: src/ConexaoSolidaria.CampaignsAPI/Dockerfile
+    image: conexao-solidaria/campaigns-api:latest
+    container_name: cs-campaigns-api
+    environment:
+      ConnectionStrings__PostgreSQL: Host=postgres;Port=5432;Database=conexao_solidaria;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__Redis: redis:6379
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USER:-guest}
+      RabbitMQ__Password: ${RABBITMQ_PASS:-guest}
+      Jwt__SecretKey: ${JWT_SECRET_KEY:-CONEXAO_SOLIDARIA_SUPER_SECRET_KEY_2026_HACKATHON}
+      Jwt__Issuer: ConexaoSolidaria.UsersAPI
+      Jwt__Audience: ConexaoSolidaria.Clients
+    ports:
+      - "5002:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  donations-worker:
+    build:
+      context: .
+      dockerfile: src/ConexaoSolidaria.DonationsWorker/Dockerfile
+    image: conexao-solidaria/donations-worker:latest
+    container_name: cs-donations-worker
+    environment:
+      ConnectionStrings__PostgreSQL: Host=postgres;Port=5432;Database=conexao_solidaria;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      ConnectionStrings__Redis: redis:6379
+      RabbitMQ__Host: rabbitmq
+      RabbitMQ__Port: 5672
+      RabbitMQ__Username: ${RABBITMQ_USER:-guest}
+      RabbitMQ__Password: ${RABBITMQ_PASS:-guest}
+    ports:
+      - "5003:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  gateway:
+    build:
+      context: .
+      dockerfile: src/ConexaoSolidaria.Gateway/Dockerfile
+    image: conexao-solidaria/gateway:latest
+    container_name: cs-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - users-api
+      - campaigns-api
+
+  web:
+    build:
+      context: .
+      dockerfile: src/ConexaoSolidaria.Web/Dockerfile
+    image: conexao-solidaria/web:latest
+    container_name: cs-web
+    ports:
+      - "3000:80"
+    depends_on:
+      - gateway
+
+  prometheus:
+    image: prom/prometheus:v2.54.1
+    container_name: cs-prometheus
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "9090:9090"
+    depends_on:
+      - users-api
+      - campaigns-api
+      - donations-worker
+      - gateway
+
+  grafana:
+    image: grafana/grafana:11.2.2
+    container_name: cs-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3001:3000"
+    depends_on:
+      - prometheus
+
+volumes:
+  pg_data:

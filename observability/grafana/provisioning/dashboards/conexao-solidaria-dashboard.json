@@ -1,0 +1,95 @@
+{
+  "id": null,
+  "uid": "conexao-solidaria-obs",
+  "title": "Conexão Solidária — Observabilidade & Negócio",
+  "tags": ["conexao-solidaria", "fiap", "hackathon"],
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Doações Processadas (Worker)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "sum(conexao_solidaria_donations_processed_total) or vector(0)", "legendFormat": "Processadas" }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Total Arrecadado (R$)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+      "fieldConfig": { "defaults": { "unit": "currencyBRL" } },
+      "targets": [
+        { "expr": "sum(conexao_solidaria_donations_amount_brl_total) or vector(0)", "legendFormat": "BRL" }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Cache Redis Hits (Transparência)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "sum(conexao_solidaria_transparency_cache_hits_total) or vector(0)", "legendFormat": "Hits" }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Serviços Saudáveis (UP)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+      "targets": [
+        { "expr": "sum(up)", "legendFormat": "UP" }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Requisições HTTP por Microsserviço (req/s)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum by (job) (rate(http_requests_received_total[1m]))", "legendFormat": "{{job}}" }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Uso de Memória por Serviço (MB)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+      "fieldConfig": { "defaults": { "unit": "decmbytes" } },
+      "targets": [
+        { "expr": "process_working_set_bytes / 1024 / 1024", "legendFormat": "{{job}}" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Consumo de CPU por Microsserviço",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "rate(process_cpu_seconds_total[1m])", "legendFormat": "{{job}}" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Fluxo Assíncrono: Publicadas (API) vs Processadas (Worker)",
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+      "targets": [
+        { "expr": "sum(conexao_solidaria_donation_intents_published_total) or vector(0)", "legendFormat": "Publicadas RabbitMQ" },
+        { "expr": "sum(conexao_solidaria_donations_processed_total) or vector(0)", "legendFormat": "Processadas Worker" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.cache
+.vs/
+.vscode/
+TestResults/
+coverage/
+
+## Environment & Secrets
+.env
+*.pfx
+*.key
+appsettings.Local.json
+
+## OS
+.DS_Store
+Thumbs.db

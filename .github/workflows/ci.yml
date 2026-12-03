@@ -1,0 +1,64 @@
+name: CI Pipeline - Conexão Solidária (.NET 8 + Docker)
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    name: Build .NET 8 & Testes Unitários (xUnit)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restaurar dependências
+        run: dotnet restore ConexaoSolidaria.sln
+
+      - name: Compilar solução (Release)
+        run: dotnet build ConexaoSolidaria.sln --configuration Release --no-restore
+
+      - name: Executar testes unitários de domínio (xUnit)
+        run: dotnet test ConexaoSolidaria.sln --configuration Release --no-build --verbosity normal
+
+  docker-build:
+    name: Build de Imagens Docker
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    strategy:
+      matrix:
+        include:
+          - service: users-api
+            dockerfile: src/ConexaoSolidaria.UsersAPI/Dockerfile
+          - service: campaigns-api
+            dockerfile: src/ConexaoSolidaria.CampaignsAPI/Dockerfile
+          - service: donations-worker
+            dockerfile: src/ConexaoSolidaria.DonationsWorker/Dockerfile
+          - service: gateway
+            dockerfile: src/ConexaoSolidaria.Gateway/Dockerfile
+          - service: web
+            dockerfile: src/ConexaoSolidaria.Web/Dockerfile
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Gerar imagem Docker (${{ matrix.service }})
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          tags: conexao-solidaria/${{ matrix.service }}:${{ github.sha }},conexao-solidaria/${{ matrix.service }}:latest

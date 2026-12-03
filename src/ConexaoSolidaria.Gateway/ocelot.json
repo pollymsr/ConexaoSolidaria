@@ -1,0 +1,61 @@
+{
+  "Routes": [
+    {
+      "DownstreamPathTemplate": "/api/auth/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "users-api", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/api/auth/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/transparencia",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "campaigns-api", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/api/transparencia",
+      "UpstreamHttpMethod": [ "GET", "OPTIONS" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/campanhas",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "campaigns-api", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/api/campanhas",
+      "UpstreamHttpMethod": [ "GET", "POST", "OPTIONS" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/campanhas/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "campaigns-api", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/api/campanhas/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "PUT", "DELETE", "OPTIONS" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/doacoes",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "campaigns-api", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/api/doacoes",
+      "UpstreamHttpMethod": [ "GET", "POST", "OPTIONS" ]
+    },
+    {
+      "DownstreamPathTemplate": "/api/doacoes/{everything}",
+      "DownstreamScheme": "http",
+      "DownstreamHostAndPorts": [
+        { "Host": "campaigns-api", "Port": 8080 }
+      ],
+      "UpstreamPathTemplate": "/api/doacoes/{everything}",
+      "UpstreamHttpMethod": [ "GET", "POST", "OPTIONS" ]
+    }
+  ],
+  "GlobalConfiguration": {
+    "BaseUrl": "http://localhost:8080"
+  }
+}
